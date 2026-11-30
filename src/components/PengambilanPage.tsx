@@ -178,8 +178,8 @@ export const PengambilanPage: React.FC<PengambilanPageProps> = ({
   };
 
   return (
-    // Centered layout for mobile and desktop
-    <div className="w-full min-h-screen flex flex-col items-center justify-start sm:justify-center p-3 sm:p-6 animate-in fade-in">
+    // Full-screen background layout for mobile and desktop
+    <div className="w-full min-h-screen bg-[#fffaf3] flex flex-col items-center justify-start sm:justify-center p-3 sm:p-6 animate-in fade-in">
       {/* Optional minimal back control */}
       {onBack && (
         <div className="w-full max-w-2xl mb-2 flex justify-start">
@@ -195,10 +195,10 @@ export const PengambilanPage: React.FC<PengambilanPageProps> = ({
         </div>
       )}
 
-      {/* Main Form Frame with rounded-2xl & Warna Background Lebih Cerah */}
+      {/* Main Form without outer border box */}
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-2xl bg-[#fffaf3] border border-stone-800 rounded-2xl shadow-md p-4 sm:p-8 pt-3 sm:pt-4 relative space-y-5"
+        className="w-full max-w-2xl p-2 sm:p-6 pt-2 sm:pt-4 relative space-y-5"
       >
         {/* ================= 1. BAGIAN JUDUL & HEADER (DI LUAR KOTAK) ================= */}
         {/* Top row: Company label (Left) & [Petunjuk Isi] + [KMI1] (Right) */}

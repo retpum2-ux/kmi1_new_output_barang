@@ -16,7 +16,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-stone-100 flex flex-col font-sans text-stone-900 antialiased selection:bg-blue-600 selection:text-white">
+    <div className="min-h-screen bg-[#fffaf3] flex flex-col font-sans text-stone-900 antialiased selection:bg-blue-600 selection:text-white">
       {/* Main Form Directly Displayed */}
       <main className="w-full flex-1 flex flex-col items-center justify-center">
         <PengambilanPage onSubmit={handleSubmitForm} />
