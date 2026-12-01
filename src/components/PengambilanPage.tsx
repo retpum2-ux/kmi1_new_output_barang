@@ -178,11 +178,11 @@ export const PengambilanPage: React.FC<PengambilanPageProps> = ({
   };
 
   return (
-    // Full-screen background layout for mobile and desktop
-    <div className="w-full min-h-screen bg-[#fffaf3] flex flex-col items-center justify-start sm:justify-center p-3 sm:p-6 animate-in fade-in">
+    // Full-screen background layout, flush to top
+    <div className="w-full min-h-screen bg-[#fffaf3] flex flex-col items-center justify-start px-2 pt-1 pb-4 sm:px-6 sm:pt-2 sm:pb-6 animate-in fade-in">
       {/* Optional minimal back control */}
       {onBack && (
-        <div className="w-full max-w-2xl mb-2 flex justify-start">
+        <div className="w-full max-w-2xl mb-1.5 flex justify-start">
           <button
             type="button"
             onClick={onBack}
@@ -195,14 +195,14 @@ export const PengambilanPage: React.FC<PengambilanPageProps> = ({
         </div>
       )}
 
-      {/* Main Form without outer border box */}
+      {/* Main Form: no outer box on mobile, faint outer border box on desktop */}
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-2xl p-2 sm:p-6 pt-2 sm:pt-4 relative space-y-5"
+        className="w-full max-w-2xl sm:border sm:border-stone-400/35 sm:rounded-2xl sm:shadow-2xs p-2 sm:px-7 sm:pb-6 sm:pt-3 relative space-y-4 sm:space-y-5"
       >
         {/* ================= 1. BAGIAN JUDUL & HEADER (DI LUAR KOTAK) ================= */}
         {/* Top row: Company label (Left) & [Petunjuk Isi] + [KMI1] (Right) */}
-        <div className="flex items-center justify-between gap-2 text-xs sm:text-sm font-semibold mb-2">
+        <div className="flex items-center justify-between gap-2 text-xs sm:text-sm font-semibold mb-1">
           <span className="text-stone-600 font-semibold tracking-wide">
             PT KMI Wire and Cable Tbk
           </span>
@@ -225,7 +225,7 @@ export const PengambilanPage: React.FC<PengambilanPageProps> = ({
         </div>
 
         {/* Centered Main Header */}
-        <div className="text-center my-2 sm:my-4 space-y-1">
+        <div className="text-center my-1 sm:my-2 space-y-1">
           <h2 className="text-xl sm:text-2xl font-black text-black tracking-wider uppercase font-sans">
             FORM
           </h2>
