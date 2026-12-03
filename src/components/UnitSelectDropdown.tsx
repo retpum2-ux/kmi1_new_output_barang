@@ -4,22 +4,29 @@ import { SatuanUnit } from '../code/daftar-satuan';
 import { getVisualViewportMetrics } from '../hooks/useVisualViewportKeyboard';
 
 interface UnitSelectDropdownProps {
+  id?: string;
   value: string;
   onChange: (value: string) => void;
   units: SatuanUnit[];
+  hasError?: boolean;
 }
 
 export const UnitSelectDropdown: React.FC<UnitSelectDropdownProps> = ({
+  id,
   value,
   onChange,
   units,
+  hasError = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [highlightedIndex, setHighlightedIndex] = useState<number>(-1);
   const [placement, setPlacement] = useState<{ openUpward: boolean; maxHeight: number }>({
     openUpward: false,
     maxHeight: 240,
   });
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   const updateDropdownPlacement = useCallback(() => {
     if (!containerRef.current || typeof window === 'undefined') return;
@@ -31,7 +38,7 @@ export const UnitSelectDropdown: React.FC<UnitSelectDropdownProps> = ({
 
     const openUpward = spaceBelow < 160 && spaceAbove > spaceBelow;
     const availableSpace = openUpward ? spaceAbove : spaceBelow;
-    const maxHeight = Math.max(112, Math.min(240, Math.floor(availableSpace)));
+    const maxHeight = Math.max(116, Math.min(240, Math.floor(availableSpace)));
 
     setPlacement({ openUpward, maxHeight });
   }, []);
@@ -53,6 +60,9 @@ export const UnitSelectDropdown: React.FC<UnitSelectDropdownProps> = ({
   useEffect(() => {
     if (!isOpen) return;
 
+    const currentIdx = units.findIndex((u) => u.code === value);
+    setHighlightedIndex(currentIdx >= 0 ? currentIdx : 0);
+
     updateDropdownPlacement();
     const vv = window.visualViewport;
     window.addEventListener('scroll', updateDropdownPlacement, { passive: true });
@@ -66,55 +76,123 @@ export const UnitSelectDropdown: React.FC<UnitSelectDropdownProps> = ({
       vv?.removeEventListener('resize', updateDropdownPlacement);
       vv?.removeEventListener('scroll', updateDropdownPlacement);
     };
-  }, [isOpen, updateDropdownPlacement]);
+  }, [isOpen, units, value, updateDropdownPlacement]);
+
+  useEffect(() => {
+    if (!isOpen || highlightedIndex < 0 || !listRef.current) return;
+    const activeOption = listRef.current.children[highlightedIndex] as HTMLElement | undefined;
+    activeOption?.scrollIntoView({ block: 'nearest' });
+  }, [highlightedIndex, isOpen]);
 
   const handleSelect = (unitCode: string) => {
     onChange(unitCode);
     setIsOpen(false);
+    triggerRef.current?.focus();
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === 'Escape') {
+      if (isOpen) {
+        e.preventDefault();
+        setIsOpen(false);
+      }
+      return;
+    }
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (!isOpen) {
+        setIsOpen(true);
+        return;
+      }
+      if (units.length > 0) {
+        setHighlightedIndex((prev) => (prev + 1) % units.length);
+      }
+      return;
+    }
+
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!isOpen) {
+        setIsOpen(true);
+        return;
+      }
+      if (units.length > 0) {
+        setHighlightedIndex((prev) => (prev <= 0 ? units.length - 1 : prev - 1));
+      }
+      return;
+    }
+
+    if ((e.key === 'Enter' || e.key === ' ') && isOpen && highlightedIndex >= 0 && units[highlightedIndex]) {
+      e.preventDefault();
+      handleSelect(units[highlightedIndex].code);
+    }
   };
 
   const displayText = value ? value : 'U/M';
+  const listboxId = id ? `${id}-listbox` : undefined;
 
   return (
     <div ref={containerRef} className="relative w-full">
-      {/* Trigger styled with rounded corners without brackets */}
       <button
+        ref={triggerRef}
+        id={id}
         type="button"
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        aria-controls={listboxId}
+        aria-invalid={hasError}
         onClick={() => setIsOpen((prev) => !prev)}
-        className="w-full flex items-center justify-between px-3 py-2 bg-white border border-stone-800 rounded-lg hover:bg-stone-50 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-sm font-bold tracking-wider text-stone-800 text-center transition-colors select-none"
-        title="Pilih satuan U/M"
+        onKeyDown={handleKeyDown}
+        className={`w-full min-h-[44px] flex items-center justify-between px-3 py-2 bg-white border rounded-lg hover:bg-stone-50 focus:outline-none focus:ring-2 font-mono text-sm font-bold tracking-wider text-stone-800 transition-colors select-none cursor-pointer ${
+          hasError
+            ? 'border-red-600 focus:ring-red-500/30'
+            : 'border-stone-800 focus:ring-blue-500 focus:border-blue-600'
+        }`}
+        title="Pilih satuan"
       >
-        <span className="w-full text-center">{displayText}</span>
-        <ChevronDown className={`w-3.5 h-3.5 ml-1 text-stone-600 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+        <span className="flex-1 text-center truncate">{displayText}</span>
+        <ChevronDown
+          className={`w-4 h-4 ml-1 text-stone-600 shrink-0 transition-transform duration-150 ${
+            isOpen ? 'rotate-180' : ''
+          }`}
+        />
       </button>
 
-      {/* Dropdown Menu positioned cleanly above or below within visualViewport */}
       {isOpen && (
         <div
+          id={listboxId}
+          role="listbox"
           style={{ maxHeight: `${placement.maxHeight}px` }}
           className={`absolute right-0 ${
-            placement.openUpward ? 'bottom-full mb-1' : 'top-full mt-1'
-          } w-56 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain bg-white border border-stone-400 shadow-xl rounded-lg z-50`}
+            placement.openUpward ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
+          } min-w-full w-60 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain bg-white border border-stone-400 shadow-xl rounded-xl z-50`}
         >
-          <div className="divide-y divide-stone-100">
-            {units.map((unit) => {
+          <div ref={listRef} className="divide-y divide-stone-100">
+            {units.map((unit, idx) => {
               const isSelected = unit.code === value;
+              const isHighlighted = idx === highlightedIndex;
               return (
                 <button
                   key={unit.code}
                   type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  onMouseEnter={() => setHighlightedIndex(idx)}
                   onClick={() => handleSelect(unit.code)}
-                  className={`w-full text-left px-3 py-2 hover:bg-stone-100 flex items-center justify-between transition-colors ${
-                    isSelected ? 'bg-blue-50 font-semibold' : ''
+                  className={`w-full min-h-[44px] text-left px-3.5 py-2.5 flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                    isSelected
+                      ? 'bg-blue-50 font-semibold'
+                      : isHighlighted
+                      ? 'bg-stone-100'
+                      : 'hover:bg-stone-50'
                   }`}
                 >
-                  <div>
-                    <span className="font-mono font-bold text-xs bg-stone-100 px-1.5 py-0.5 rounded text-stone-800">
+                  <div className="min-w-0 flex items-baseline gap-2">
+                    <span className="font-mono font-bold text-xs text-stone-900 shrink-0">
                       {unit.code}
                     </span>
-                    <span className="ml-2 text-xs text-stone-600">
-                      {unit.name}
-                    </span>
+                    <span className="text-xs text-stone-600 truncate">{unit.name}</span>
                   </div>
                   {isSelected && <Check className="w-4 h-4 text-blue-600 shrink-0" />}
                 </button>
