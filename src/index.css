@@ -1,1 +1,16 @@
 @import "tailwindcss";
+
+@layer base {
+  html,
+  body {
+    background-color: #fffaf3;
+    overflow-x: hidden;
+  }
+
+  input,
+  textarea,
+  select {
+    scroll-margin-top: 1.5rem;
+    scroll-margin-bottom: 2rem;
+  }
+}

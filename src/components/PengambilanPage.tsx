@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { ArrowLeft, Plus, Trash2, CheckCircle2, AlertCircle, RefreshCw, Send, HelpCircle } from 'lucide-react';
 import { ItemEntryPengambilan, PengambilanFormData } from '../types';
 import { ItemSearchDropdown } from './ItemSearchDropdown';
@@ -6,6 +6,10 @@ import { UnitSelectDropdown } from './UnitSelectDropdown';
 import { DAFTAR_BARANG, ItemBarang } from '../code/daftar-barang';
 import { DAFTAR_SATUAN, SatuanUnit } from '../code/daftar-satuan';
 import { PanduanPengisianModal } from './PanduanPengisianModal';
+import {
+  ensureElementInVisualViewport,
+  useVisualViewportKeyboard,
+} from '../hooks/useVisualViewportKeyboard';
 
 interface PengambilanPageProps {
   onBack?: () => void;
@@ -58,6 +62,9 @@ export const PengambilanPage: React.FC<PengambilanPageProps> = ({
     message: string;
   } | null>(null);
   const [isPanduanOpen, setIsPanduanOpen] = useState<boolean>(false);
+  const pageContainerRef = useRef<HTMLDivElement>(null);
+  const itemCardsRef = useRef<HTMLDivElement>(null);
+  const { keyboardInset } = useVisualViewportKeyboard(pageContainerRef);
 
   const handleAddItem = () => {
     setItemList((prev) => [
@@ -70,6 +77,16 @@ export const PengambilanPage: React.FC<PengambilanPageProps> = ({
         keterangan: '',
       },
     ]);
+    window.requestAnimationFrame(() => {
+      const lastCard = itemCardsRef.current?.lastElementChild as HTMLElement | null;
+      if (lastCard) {
+        ensureElementInVisualViewport(lastCard, {
+          topPadding: 16,
+          bottomPadding: 20,
+          smooth: true,
+        });
+      }
+    });
   };
 
   const handleRemoveItem = (index: number) => {
@@ -178,8 +195,12 @@ export const PengambilanPage: React.FC<PengambilanPageProps> = ({
   };
 
   return (
-    // Full-screen background layout, flush to top
-    <div className="w-full min-h-screen bg-[#fffaf3] flex flex-col items-center justify-start px-2 pt-1 pb-4 sm:px-6 sm:pt-2 sm:pb-6 animate-in fade-in">
+    // Full-screen background layout, flush to top, adapting cleanly to virtual keyboard
+    <div
+      ref={pageContainerRef}
+      style={keyboardInset > 0 ? { paddingBottom: `${keyboardInset + 24}px` } : undefined}
+      className="w-full min-h-dvh bg-[#fffaf3] flex flex-col items-center justify-start px-2 pt-1 pb-4 sm:px-6 sm:pt-2 sm:pb-6 animate-in fade-in transition-[padding] duration-150"
+    >
       {/* Optional minimal back control */}
       {onBack && (
         <div className="w-full max-w-2xl mb-1.5 flex justify-start">
@@ -266,7 +287,7 @@ export const PengambilanPage: React.FC<PengambilanPageProps> = ({
               required
               value={tanggal}
               onChange={(e) => setTanggal(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-stone-800 rounded-lg text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 bg-white border border-stone-800 rounded-lg text-base sm:text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
 
@@ -280,7 +301,7 @@ export const PengambilanPage: React.FC<PengambilanPageProps> = ({
               required
               value={mesin}
               onChange={(e) => setMesin(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-stone-800 rounded-lg text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 bg-white border border-stone-800 rounded-lg text-base sm:text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
 
@@ -295,13 +316,13 @@ export const PengambilanPage: React.FC<PengambilanPageProps> = ({
               value={namaPengambil}
               onChange={(e) => setNamaPengambil(e.target.value)}
               placeholder="Nama pengambil barang..."
-              className="w-full px-3 py-2 bg-white border border-stone-800 rounded-lg text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-stone-400"
+              className="w-full px-3 py-2 bg-white border border-stone-800 rounded-lg text-base sm:text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-stone-400"
             />
           </div>
         </div>
 
         {/* ================= 2. BAGIAN KOTAK BARANG (WARNA PUTIH KONTRAS BERSIH) ================= */}
-        <div className="space-y-4 pt-1">
+        <div ref={itemCardsRef} className="space-y-4 pt-1">
           {itemList.map((item, index) => (
             <div key={item.id} className="space-y-1.5">
               {/* Block Label Badge */}
@@ -347,7 +368,7 @@ export const PengambilanPage: React.FC<PengambilanPageProps> = ({
                       value={item.qty}
                       onChange={(e) => handleUpdateItem(index, 'qty', e.target.value)}
                       placeholder="Qty"
-                      className="w-full px-3 py-2 bg-stone-50 border border-stone-800 rounded-lg text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-stone-400 font-mono"
+                      className="w-full px-3 py-2 bg-stone-50 border border-stone-800 rounded-lg text-base sm:text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-stone-400 font-mono"
                     />
                   </div>
 
@@ -368,7 +389,7 @@ export const PengambilanPage: React.FC<PengambilanPageProps> = ({
                     value={item.keterangan}
                     onChange={(e) => handleUpdateItem(index, 'keterangan', e.target.value)}
                     placeholder="Keterangan pemakaian"
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-800 rounded-lg text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-stone-400"
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-800 rounded-lg text-base sm:text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-stone-400"
                   />
                 </div>
               </div>

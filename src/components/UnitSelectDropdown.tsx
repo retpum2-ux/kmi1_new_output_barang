@@ -1,6 +1,7 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
 import { SatuanUnit } from '../code/daftar-satuan';
+import { getVisualViewportMetrics } from '../hooks/useVisualViewportKeyboard';
 
 interface UnitSelectDropdownProps {
   value: string;
@@ -14,17 +15,58 @@ export const UnitSelectDropdown: React.FC<UnitSelectDropdownProps> = ({
   units,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [placement, setPlacement] = useState<{ openUpward: boolean; maxHeight: number }>({
+    openUpward: false,
+    maxHeight: 240,
+  });
   const containerRef = useRef<HTMLDivElement>(null);
 
+  const updateDropdownPlacement = useCallback(() => {
+    if (!containerRef.current || typeof window === 'undefined') return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const { visibleTop, visibleBottom } = getVisualViewportMetrics();
+
+    const spaceBelow = Math.max(0, visibleBottom - rect.bottom - 10);
+    const spaceAbove = Math.max(0, rect.top - visibleTop - 10);
+
+    const openUpward = spaceBelow < 160 && spaceAbove > spaceBelow;
+    const availableSpace = openUpward ? spaceAbove : spaceBelow;
+    const maxHeight = Math.max(112, Math.min(240, Math.floor(availableSpace)));
+
+    setPlacement({ openUpward, maxHeight });
+  }, []);
+
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
+    const handleClickOutside = (event: MouseEvent | TouchEvent) => {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setIsOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('touchstart', handleClickOutside, { passive: true });
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
+    };
   }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    updateDropdownPlacement();
+    const vv = window.visualViewport;
+    window.addEventListener('scroll', updateDropdownPlacement, { passive: true });
+    window.addEventListener('resize', updateDropdownPlacement);
+    vv?.addEventListener('resize', updateDropdownPlacement);
+    vv?.addEventListener('scroll', updateDropdownPlacement);
+
+    return () => {
+      window.removeEventListener('scroll', updateDropdownPlacement);
+      window.removeEventListener('resize', updateDropdownPlacement);
+      vv?.removeEventListener('resize', updateDropdownPlacement);
+      vv?.removeEventListener('scroll', updateDropdownPlacement);
+    };
+  }, [isOpen, updateDropdownPlacement]);
 
   const handleSelect = (unitCode: string) => {
     onChange(unitCode);
@@ -38,17 +80,22 @@ export const UnitSelectDropdown: React.FC<UnitSelectDropdownProps> = ({
       {/* Trigger styled with rounded corners without brackets */}
       <button
         type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between px-3 py-2 bg-white border border-stone-800 rounded-lg hover:bg-stone-50 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-xs sm:text-sm font-bold tracking-wider text-stone-800 text-center transition-colors select-none"
+        onClick={() => setIsOpen((prev) => !prev)}
+        className="w-full flex items-center justify-between px-3 py-2 bg-white border border-stone-800 rounded-lg hover:bg-stone-50 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-sm font-bold tracking-wider text-stone-800 text-center transition-colors select-none"
         title="Pilih satuan U/M"
       >
         <span className="w-full text-center">{displayText}</span>
         <ChevronDown className={`w-3.5 h-3.5 ml-1 text-stone-600 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
-      {/* Dropdown Menu with rounded corners (melengkung) */}
+      {/* Dropdown Menu positioned cleanly above or below within visualViewport */}
       {isOpen && (
-        <div className="absolute right-0 mt-1 w-56 max-h-60 overflow-y-auto bg-white border border-stone-400 shadow-xl rounded-lg z-50 overflow-hidden">
+        <div
+          style={{ maxHeight: `${placement.maxHeight}px` }}
+          className={`absolute right-0 ${
+            placement.openUpward ? 'bottom-full mb-1' : 'top-full mt-1'
+          } w-56 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain bg-white border border-stone-400 shadow-xl rounded-lg z-50`}
+        >
           <div className="divide-y divide-stone-100">
             {units.map((unit) => {
               const isSelected = unit.code === value;
