@@ -171,12 +171,16 @@ export const PengambilanPage: React.FC<PengambilanPageProps> = ({
       setSubmitFeedback(res);
 
       if (res.success) {
+        if (document.activeElement instanceof HTMLElement) {
+          document.activeElement.blur();
+        }
+        setTanggal(new Date().toISOString().slice(0, 10));
         setItemList([
           {
             id: `item-entry-${Date.now()}`,
             barang: '',
             qty: '',
-            unit: 'KG',
+            unit: unitsList[0]?.code || 'PCS',
             keterangan: '',
           },
         ]);
@@ -193,6 +197,43 @@ export const PengambilanPage: React.FC<PengambilanPageProps> = ({
       setIsSubmitting(false);
     }
   };
+
+  const handleDismissSuccessOverlay = () => {
+    setSubmitFeedback(null);
+    setTanggal(new Date().toISOString().slice(0, 10));
+    setMesin('');
+    setNamaPengambil('');
+    setItemList([
+      {
+        id: `item-entry-${Date.now()}`,
+        barang: '',
+        qty: '',
+        unit: unitsList[0]?.code || 'PCS',
+        keterangan: '',
+      },
+    ]);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  React.useEffect(() => {
+    if (!submitFeedback?.success) return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        handleDismissSuccessOverlay();
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [submitFeedback?.success]);
 
   return (
     // Full-screen background layout, flush to top, adapting cleanly to virtual keyboard
@@ -255,20 +296,12 @@ export const PengambilanPage: React.FC<PengambilanPageProps> = ({
           </h1>
         </div>
 
-        {/* Feedback Alert with rounded-xl */}
-        {submitFeedback && (
+        {/* Error Feedback Alert (inline when submission fails) */}
+        {submitFeedback && !submitFeedback.success && (
           <div
-            className={`p-3 border text-xs flex items-start gap-2 rounded-xl shadow-2xs ${
-              submitFeedback.success
-                ? 'bg-emerald-50 border-emerald-400 text-emerald-900'
-                : 'bg-red-50 border-red-400 text-red-900'
-            }`}
+            className="p-3 border text-xs flex items-start gap-2 rounded-xl shadow-2xs bg-red-50 border-red-400 text-red-900"
           >
-            {submitFeedback.success ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-            ) : (
-              <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-            )}
+            <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
             <div className="flex-1 space-y-1">
               <p className="font-bold">{submitFeedback.message}</p>
             </div>
@@ -439,6 +472,45 @@ export const PengambilanPage: React.FC<PengambilanPageProps> = ({
         isOpen={isPanduanOpen}
         onClose={() => setIsPanduanOpen(false)}
       />
+
+      {/* Overlay BERHASIL bertumpuk di atas form dengan latar abu-abu buram transparan */}
+      {submitFeedback?.success && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="berhasil-overlay-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              handleDismissSuccessOverlay();
+            }
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-500/45 backdrop-blur-sm animate-in fade-in cursor-pointer"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm bg-white border-2 border-stone-800 rounded-2xl shadow-2xl px-6 py-7 text-center space-y-3 cursor-default"
+          >
+            <div className="mx-auto w-14 h-14 rounded-full bg-emerald-100 border border-emerald-300 flex items-center justify-center">
+              <CheckCircle2 className="w-8 h-8 text-emerald-600" />
+            </div>
+
+            <h2
+              id="berhasil-overlay-title"
+              className="text-2xl sm:text-3xl font-black tracking-wider text-emerald-700 uppercase"
+            >
+              BERHASIL
+            </h2>
+
+            <p className="text-xs sm:text-sm font-medium text-stone-700 leading-relaxed">
+              {submitFeedback.message}
+            </p>
+
+            <p className="pt-1 text-[11px] sm:text-xs text-stone-500">
+              Ketuk bagian abu-abu di luar kotak untuk mengisi form baru
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
