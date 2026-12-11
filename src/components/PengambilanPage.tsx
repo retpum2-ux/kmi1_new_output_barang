@@ -411,7 +411,7 @@ export const PengambilanPage: React.FC<PengambilanPageProps> = ({
             </button>
           </div>
 
-          {/* Button: SIMPAN */}
+          {/* Button: KIRIM */}
           <div className="pt-1">
             <button
               type="submit"
@@ -421,12 +421,12 @@ export const PengambilanPage: React.FC<PengambilanPageProps> = ({
               {isSubmitting ? (
                 <>
                   <RefreshCw className="w-5 h-5 animate-spin" />
-                  <span>MENYIMPAN...</span>
+                  <span>MENGIRIM...</span>
                 </>
               ) : (
                 <>
                   <Send className="w-4 h-4 stroke-[2.5]" />
-                  <span>SIMPAN</span>
+                  <span>KIRIM</span>
                 </>
               )}
             </button>

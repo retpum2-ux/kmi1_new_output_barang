@@ -178,9 +178,9 @@ export const PanduanPengisianModal: React.FC<PanduanPengisianModalProps> = ({
                   <Send className="w-3.5 h-3.5 stroke-[2.5]" />
                 </div>
                 <div>
-                  <strong className="text-stone-900">Tombol "SIMPAN" :</strong>
+                  <strong className="text-stone-900">Tombol "KIRIM" :</strong>
                   <p className="text-stone-600 mt-0.5">
-                    Setelah seluruh kolom terisi lengkap, klik tombol biru <strong>SIMPAN</strong>. Data akan divalidasi dan langsung tersimpan ke sistem serta otomatis diteruskan ke Google Spreadsheet.
+                    Setelah seluruh kolom terisi lengkap, klik tombol biru <strong>KIRIM</strong>. Data akan divalidasi dan langsung tersimpan ke sistem serta otomatis diteruskan ke Google Spreadsheet.
                   </p>
                 </div>
               </div>

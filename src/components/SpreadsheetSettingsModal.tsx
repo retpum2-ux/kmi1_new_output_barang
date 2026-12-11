@@ -169,7 +169,7 @@ export const SpreadsheetSettingsModal: React.FC<SpreadsheetSettingsModalProps> =
               <div className="bg-emerald-50 border border-emerald-300 p-3 rounded-lg text-emerald-900 text-xs flex items-start gap-2">
                 <Layers className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
                 <p>
-                  <strong>Sinkronisasi Ganda Aktif:</strong> Setiap kali operator menekan tombol <strong>SIMPAN</strong>, sistem akan secara otomatis mengirim dan mencatat data transaksi ke <strong>kedua spreadsheet</strong> di bawah ini secara bersamaan.
+                  <strong>Sinkronisasi Ganda Aktif:</strong> Setiap kali operator menekan tombol <strong>KIRIM</strong>, sistem akan secara otomatis mengirim dan mencatat data transaksi ke <strong>kedua spreadsheet</strong> di bawah ini secara bersamaan.
                 </p>
               </div>
 
