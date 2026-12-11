@@ -183,6 +183,18 @@ export async function testSheetsConnection(webhookUrl: string): Promise<{
   }
 }
 
+function getCachedAppSettings(): AppSettings {
+  const stored = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+  if (stored) {
+    try {
+      return { ...DEFAULT_SETTINGS, ...JSON.parse(stored) };
+    } catch {
+      // ignore
+    }
+  }
+  return DEFAULT_SETTINGS;
+}
+
 // ================= SUBMIT FORM =================
 export async function submitFormData(
   formData: PengambilanFormData
@@ -192,12 +204,23 @@ export async function submitFormData(
   message: string;
   record?: SubmissionRecord;
 }> {
-  const localSettings = await getAppSettings();
+  const localSettings = getCachedAppSettings();
+  const tempId = `TRX-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+  const nowIso = new Date().toISOString();
+
+  saveRecordLocally({
+    ...formData,
+    id: tempId,
+    createdAt: nowIso,
+    syncedToSheets: false,
+    syncedToSheets2: false,
+  });
 
   try {
     const res = await fetch('/api/submit', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      keepalive: true,
       body: JSON.stringify({
         ...formData,
         webhookUrl: localSettings.webhookUrl,
@@ -209,13 +232,20 @@ export async function submitFormData(
 
     if (res.ok) {
       const data = await res.json();
-      saveRecordLocally(data.record || {
+      const serverRecord: SubmissionRecord = data.record || {
         ...formData,
-        id: data.transactionId || `TRX-${Date.now()}`,
-        createdAt: new Date().toISOString(),
+        id: data.transactionId || tempId,
+        createdAt: nowIso,
         syncedToSheets: data.synced,
         syncedToSheets2: data.syncedBoth,
-      });
+      };
+      const existingWithoutTemp = getLocalRecords().filter(
+        (r) => r.id !== tempId && r.id !== serverRecord.id
+      );
+      localStorage.setItem(
+        STORAGE_KEYS.RECORDS,
+        JSON.stringify([serverRecord, ...existingWithoutTemp].slice(0, 500))
+      );
       return data;
     }
   } catch (err) {
@@ -223,8 +253,8 @@ export async function submitFormData(
   }
 
   // Fallback: If backend is unreachable, try direct fetch if webhookUrls are present
-  const transactionId = `TRX-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-  const now = new Date().toISOString();
+  const transactionId = tempId;
+  const now = nowIso;
   let synced1 = false;
   let synced2 = false;
 
@@ -248,6 +278,7 @@ export async function submitFormData(
           await fetch(url1, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            keepalive: true,
             body: JSON.stringify(payload),
             mode: 'no-cors',
           });
@@ -274,6 +305,7 @@ export async function submitFormData(
           await fetch(url2, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            keepalive: true,
             body: JSON.stringify(payload),
             mode: 'no-cors',
           });

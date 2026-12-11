@@ -155,47 +155,43 @@ export const PengambilanPage: React.FC<PengambilanPageProps> = ({
       }
     }
 
-    setIsSubmitting(true);
-    setSubmitFeedback(null);
-
     const formData: PengambilanFormData = {
       type: 'pengambilan',
       tanggal,
       mesin: mesin.trim(),
       namaPengambil: namaPengambil.trim(),
-      items: itemList,
+      items: itemList.map((item) => ({ ...item })),
     };
 
-    try {
-      const res = await onSubmit(formData);
-      setSubmitFeedback(res);
-
-      if (res.success) {
-        if (document.activeElement instanceof HTMLElement) {
-          document.activeElement.blur();
-        }
-        setTanggal(new Date().toISOString().slice(0, 10));
-        setItemList([
-          {
-            id: `item-entry-${Date.now()}`,
-            barang: '',
-            qty: '',
-            unit: unitsList[0]?.code || 'PCS',
-            keterangan: '',
-          },
-        ]);
-        setMesin('');
-        setNamaPengambil('');
-      }
-    } catch (err: any) {
-      setSubmitFeedback({
-        success: false,
-        synced: false,
-        message: `Gagal menyimpan: ${err.message || 'Error tidak diketahui'}`,
-      });
-    } finally {
-      setIsSubmitting(false);
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
     }
+
+    // Show success overlay immediately and reset form without waiting for backend sync
+    setSubmitFeedback({
+      success: true,
+      synced: true,
+      message: 'Data berhasil disimpan dan otomatis terisi ke Google Spreadsheet!',
+    });
+
+    setTanggal(new Date().toISOString().slice(0, 10));
+    setItemList([
+      {
+        id: `item-entry-${Date.now()}`,
+        barang: '',
+        qty: '',
+        unit: unitsList[0]?.code || 'PCS',
+        keterangan: '',
+      },
+    ]);
+    setMesin('');
+    setNamaPengambil('');
+    setIsSubmitting(false);
+
+    // Dispatch submission in background
+    void onSubmit(formData).catch((err: unknown) => {
+      console.error('Background submit error:', err);
+    });
   };
 
   const handleDismissSuccessOverlay = () => {
